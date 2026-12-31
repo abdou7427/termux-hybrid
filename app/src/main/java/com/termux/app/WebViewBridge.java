@@ -148,7 +148,7 @@ public class WebViewBridge {
         String cmd = python + " " + home + "/webui/db_reader.py get " + chatId;
         runShell(cmd, callbackFunction, false);
     }
-
+/**
     private void runShell(final String command, final String callbackFunction, final boolean stream) {
         new Thread(() -> {
             try {
@@ -183,6 +183,55 @@ public class WebViewBridge {
             }
         }).start();
     }
+    */
+    private void runShell(final String command, final String callbackFunction, final boolean stream) {
+        new Thread(() -> {
+            try {
+                String pkg = mActivity.getPackageName();
+                String prefix = "/data/data/" + pkg + "/files/usr";
+                String home = "/data/data/" + pkg + "/files/home";
+                String shellPath = prefix + "/bin/sh";
+
+                ProcessBuilder pb = new ProcessBuilder(shellPath, "-c", command);
+                pb.directory(new File(home));
+                pb.redirectErrorStream(true);
+
+                java.util.Map<String, String> env = pb.environment();
+                env.put("HOME", home);
+                env.put("PREFIX", prefix);
+                env.put("PATH", prefix + "/bin:" + prefix + "/bin/applets:/system/bin:/system/xbin");
+                env.put("LD_LIBRARY_PATH", prefix + "/lib");
+                env.put("TMPDIR", home + "/tmp");
+
+                Process process = pb.start();
+
+                BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
+                if (stream) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        sendToWebView(callbackFunction, line);
+                    }
+                    process.waitFor();
+                    reader.close();
+                    sendToWebView(callbackFunction, "__EXECUTION_DONE__");
+                } else {
+                    StringBuilder output = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        output.append(line).append("\n");
+                    }
+                    process.waitFor();
+                    reader.close();
+                    sendToWebView(callbackFunction, output.toString());
+                }
+            } catch (Exception e) {
+                sendToWebView(callbackFunction, "Error: " + e.getMessage());
+                if (stream) sendToWebView(callbackFunction, "__EXECUTION_DONE__");
+            }
+        }).start();
+    }
+
+
 
     // ==========================================
     // 2. الإعدادات والتخزين (SharedPreferences)
