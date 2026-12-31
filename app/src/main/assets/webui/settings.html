@@ -147,7 +147,7 @@
         
         TermuxBridge.runCommand("df -h /data | tail -1 | awk '{print $4}'", "updateStorage");
         TermuxBridge.runCommand("free -m | grep Mem | awk '{print $2}'", "updateMem");
-        TermuxBridge.runCommand("ip -4 addr show wlan0 2>/dev/null | grep inet | awk '{print $2}' | cut -d/ -f1 || echo 'N/A'", "updateIP");
+        TermuxBridge.runCommand("ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i==\"src\") print $(i+1)}' || echo 'N/A'", "updateIP");
         TermuxBridge.runCommand("pgrep -f 'llama-server|web_bridge.py'", "checkAgentStatus");
       }
     };
