@@ -245,8 +245,19 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         wv.setWebChromeClient(new WebChromeClient());
 
         if (isTrusted) {
-            // الجسر يُضاف فقط هنا: صفحات محلية ثابتة لا تُحمّل أبداً روابط خارجية
             wv.addJavascriptInterface(mGlobalBridge, "TermuxBridge");
+            wv.setWebViewClient(new WebViewClient() {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    String url = request.getUrl().toString();
+                    if (url.startsWith("file://" + WEBUI_DIR + "/")) {
+                        return false;
+                    }
+                    openBrowserPopup(url);
+                    return true;
+                }
+            });
+            
         } else {
             // custom.html + نافذة المتصفح: بلا جسر + قيود تنقّل صارمة
             wv.removeJavascriptInterface("TermuxBridge"); // تأكيد إضافي أنه غير موجود
@@ -312,6 +323,36 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         super.onCreate(savedInstanceState);
 
         setContentView(R.layout.activity_termux);
+         
+        // Load termux shared preferences
+        // This will also fail if TermuxConstants.TERMUX_PACKAGE_NAME does not equal applicationId
+        mPreferences = TermuxAppSharedPreferences.build(this, true);
+        if (mPreferences == null) {
+            // An AlertDialog should have shown to kill the app, so we don't continue running activity code
+            mIsInvalidState = true;
+            return;
+        }
+
+        setMargins();
+
+        mTermuxActivityRootView = findViewById(R.id.activity_termux_root_view);
+        mTermuxActivityRootView.setActivity(this);
+        mTermuxActivityBottomSpaceView = findViewById(R.id.activity_termux_bottom_space_view);
+        mTermuxActivityRootView.setOnApplyWindowInsetsListener(new TermuxActivityRootView.WindowInsetsListener());
+
+        View content = findViewById(android.R.id.content);
+        content.setOnApplyWindowInsetsListener((v, insets) -> {
+            mNavBarHeight = insets.getSystemWindowInsetBottom();
+            return insets;
+        });
+
+        if (mProperties.isUsingFullScreen()) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        }
+
+        setTermuxTerminalViewAndClients();
+
+        setTerminalToolbarView(savedInstanceState);
         
         // ============================================================
         // HYBRID SYSTEM INITIALIZATION
@@ -344,7 +385,20 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         new Thread(this::copyAssetsToTermux).start();
 
         // تحميل الواجهات من Termux
-        loadAllWebViews();
+        // loadAllWebViews();
+        // نسخ الملفات في الخلفية (سيقوم بتحميل الواجهات فور انتهاء النسخ)
+        new Thread(this::copyAssetsToTermux).start();
+
+        // تطبيق الشاشة الافتراضية المحفوظة وإخفاء أزرار Termux إذا كانت واجهة ويب
+        String defaultView = getSharedPreferences("hybrid_prefs", MODE_PRIVATE).getString("default_view", "ai");
+        if ("control".equals(defaultView)) {
+            switchToView(mControlWebView);
+        } else if ("terminal".equals(defaultView)) {
+            switchToView(null);
+        } else {
+            switchToView(mAiWebView);
+        }
+
 
         // إعداد المتصفح المنبثق
         browserToolbar.setNavigationOnClickListener(v -> {
@@ -366,40 +420,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         // ============================================================
         // END HYBRID SYSTEM
         // ============================================================
-        
-        
-        
 
         
-        // Load termux shared preferences
-        // This will also fail if TermuxConstants.TERMUX_PACKAGE_NAME does not equal applicationId
-        mPreferences = TermuxAppSharedPreferences.build(this, true);
-        if (mPreferences == null) {
-            // An AlertDialog should have shown to kill the app, so we don't continue running activity code
-            mIsInvalidState = true;
-            return;
-        }
-
-        setMargins();
-
-        mTermuxActivityRootView = findViewById(R.id.activity_termux_root_view);
-        mTermuxActivityRootView.setActivity(this);
-        mTermuxActivityBottomSpaceView = findViewById(R.id.activity_termux_bottom_space_view);
-        mTermuxActivityRootView.setOnApplyWindowInsetsListener(new TermuxActivityRootView.WindowInsetsListener());
-
-        View content = findViewById(android.R.id.content);
-        content.setOnApplyWindowInsetsListener((v, insets) -> {
-            mNavBarHeight = insets.getSystemWindowInsetBottom();
-            return insets;
-        });
-
-        if (mProperties.isUsingFullScreen()) {
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        }
-
-        setTermuxTerminalViewAndClients();
-
-        setTerminalToolbarView(savedInstanceState);
 
         setSettingsButtonView();
 
@@ -476,6 +498,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         TermuxCrashUtils.notifyAppCrashFromCrashLogFile(this, LOG_TAG);
 
         mIsOnResumeAfterOnCreate = false;
+        showTermuxToolbar(mTerminalView != null && mTerminalView.getVisibility() == View.VISIBLE);
     }
 
     @Override
@@ -1222,6 +1245,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (forceUpdate) {
             prefs.edit().putInt(KEY_ASSETS_VERSION, currentVersion).apply();
         }
+        runOnUiThread(this::loadAllWebViews);
     }
 
     // جلب رقم الإصدار عبر PackageManager وقت التشغيل - يعمل بغض النظر عن applicationId/namespace
@@ -1251,7 +1275,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             while ((read = in.read(buffer)) != -1) {
                 out.write(buffer, 0, read);
             }
-            if (file.endsWith(".sh")) {
+            if (file.endsWith(".sh") || file.endsWith(".py")) {
                 outFile.setExecutable(true, true); // تنفيذ للمالك فقط
             }
         } catch (IOException e) {
@@ -1275,18 +1299,54 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     /**
      * إظهار/إخفاء شريط Extra Keys
      */
+
+    private void showTermuxToolbar(boolean visible) {
+        if (mTerminalToolbarViewPager != null) {
+            boolean isTerminalVisible = (mTerminalView != null && mTerminalView.getVisibility() == View.VISIBLE);
+            mTerminalToolbarViewPager.setVisibility((visible && isTerminalVisible) ? View.VISIBLE : View.GONE);
+        }
+    }
+    
+    /**
     private void showTermuxToolbar(boolean visible) {
         if (mTerminalToolbarViewPager != null) {
             mTerminalToolbarViewPager.setVisibility(visible ? View.VISIBLE : View.GONE);
         }
     }
-    
+    */
     
     
      /**
      * Switch between environments
      */
+    public void switchToView(WebView targetWebView) {
+        DrawerLayout drawer = findViewById(R.id.drawer_layout);
 
+        mAiWebView.setVisibility(View.GONE);
+        mControlWebView.setVisibility(View.GONE);
+        mCustomWebView.setVisibility(View.GONE);
+        mBrowserContainer.setVisibility(View.GONE);
+
+        if (targetWebView == null) {
+            mTerminalView.setVisibility(View.VISIBLE);
+            mTerminalView.requestFocus();
+            showTermuxToolbar(true);
+            mGlobalBridge.setActiveWebView(null);
+        } else {
+            mTerminalView.setVisibility(View.GONE);
+            targetWebView.setVisibility(View.VISIBLE);
+            targetWebView.requestFocus();
+            showTermuxToolbar(false);
+            if (targetWebView == mAiWebView || targetWebView == mControlWebView) {
+                mGlobalBridge.setActiveWebView(targetWebView);
+            } else {
+                mGlobalBridge.setActiveWebView(null);
+            }
+        }
+
+        drawer.closeDrawer(GravityCompat.START);
+    }
+ /**
     public void switchToView(WebView targetWebView) {
         DrawerLayout drawer = findViewById(R.id.drawer_layout);
 
@@ -1310,7 +1370,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         drawer.closeDrawer(GravityCompat.START);
     }
-
+ */
     /**
      * Show settings popup
     */
@@ -1343,6 +1403,20 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     public void openBrowserPopup(String url) {
         if (url == null) return;
+        if (!(url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:text/html;"))) {
+            runOnUiThread(() -> android.widget.Toast.makeText(this, "رابط غير مسموح", android.widget.Toast.LENGTH_SHORT).show());
+            return;
+        }
+        runOnUiThread(() -> {
+            showTermuxToolbar(false);
+            mBrowserContainer.setVisibility(View.VISIBLE);
+            mBrowserWebView.bringToFront();
+            mBrowserWebView.loadUrl(url);
+        });
+    }
+ /**
+    public void openBrowserPopup(String url) {
+        if (url == null) return;
         // اسمح فقط بروابط http/https أو blob (لمعاينة HTML من previewHtml)
         if (!(url.startsWith("http://") || url.startsWith("https://") || url.startsWith("blob:"))) {
             runOnUiThread(() -> android.widget.Toast.makeText(this, "رابط غير مسموح", android.widget.Toast.LENGTH_SHORT).show());
@@ -1355,7 +1429,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             mBrowserWebView.loadUrl(url);
         });
     }
-    
+         */
+
 
     // تستدعى من WebViewBridge لفتح مدير الملفات
     public void requestFilePick(String callbackFunction) {
