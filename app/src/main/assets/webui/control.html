@@ -82,11 +82,21 @@
     let currentCwd = "~"; 
     let isRunning = false; 
 
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     function parseAnsi(text) {
-      return text.replace(/\x1b\[31m/g, '<span style="color:#f85149">').replace(/\x1b\[32m/g, '<span style="color:#3fb950">')
-        .replace(/\x1b\[33m/g, '<span style="color:#d29922">').replace(/\x1b\[34m/g, '<span style="color:#58a6ff">')
-        .replace(/\x1b\[35m/g, '<span style="color:#bc8cff">').replace(/\x1b\[36m/g, '<span style="color:#39c5cf">')
-        .replace(/\x1b\[1m/g, '<span style="font-weight:bold">').replace(/\x1b\[0m/g, '</span>');
+      let safe = escapeHtml(text);
+      safe = safe.replace(/\x1b\[31m/g, '<span style="color:#f85149">')
+                 .replace(/\x1b\[32m/g, '<span style="color:#3fb950">')
+                 .replace(/\x1b\[33m/g, '<span style="color:#d29922">')
+                 .replace(/\x1b\[34m/g, '<span style="color:#58a6ff">')
+                 .replace(/\x1b\[35m/g, '<span style="color:#bc8cff">')
+                 .replace(/\x1b\[36m/g, '<span style="color:#39c5cf">')
+                 .replace(/\x1b\[1m/g, '<span style="font-weight:bold">')
+                 .replace(/\x1b\[0m/g, '</span>');
+      return safe.replace(/\x1b\[[0-9;]*m/g, '');
     }
 
     function addLine(html, cls) {
@@ -98,28 +108,26 @@
     }
 
     function getPromptStr() {
-      return `<span class="prompt-sign">┌──(</span><span class="path-sign">termux</span><span class="prompt-sign">)-[</span><span style="color:white">${currentCwd}</span><span class="prompt-sign">]</span>`;
+      return `<span class="prompt-sign">┌──(</span><span class="path-sign">termux</span><span class="prompt-sign">)-[</span><span style="color:white">${escapeHtml(currentCwd)}</span><span class="prompt-sign">]</span>`;
     }
 
     function send(cmd) {
-      if (isRunning) return;
+      if (isRunning || !window.TermuxBridge) return;
       addLine(getPromptStr(), 'prompt');
-      addLine(`<span class="prompt-sign">└─$</span> ${cmd}`, 'prompt');
-
-      if (cmd.startsWith('cd ') || cmd === 'cd') {
-        isRunning = true;
-        cmdInput.disabled = true;
-        const resolveCmd = cmd === 'cd' ? 'cd ~ && pwd' : `${cmd} && pwd`;
-        if (window.TermuxBridge) window.TermuxBridge.runCommand(resolveCmd, "handleCdResolution");
-        return;
-      }
+      addLine(`<span class="prompt-sign">└─$</span> ${escapeHtml(cmd)}`, 'prompt');
 
       isRunning = true;
       cmdInput.disabled = true;
-      const effectiveCwd = currentCwd === '~' ? '$HOME' : currentCwd;
-      const finalCmd = `cd ${effectiveCwd} && ${cmd}`;
 
-      if (window.TermuxBridge) window.TermuxBridge.runCommandStream(finalCmd, "handleTerminalStream");
+      if (cmd.startsWith('cd ') || cmd === 'cd') {
+        const resolveCmd = cmd === 'cd' ? 'cd ~ && pwd' : `${cmd} && pwd`;
+        TermuxBridge.runCommand(resolveCmd, "handleCdResolution");
+        return;
+      }
+
+      const effectiveCwd = currentCwd === '~' ? '$HOME' : currentCwd;
+      const finalCmd = `cd "${effectiveCwd}" && ${cmd}`;
+      TermuxBridge.runCommandStream(finalCmd, "handleTerminalStream");
     }
 
     function handleCdResolution(result) {
@@ -129,9 +137,9 @@
         const homeDir = "/data/data/com.termux/files/home";
         currentCwd = cleanResult === homeDir ? '~' : cleanResult;
         pathPreview.innerText = currentCwd === '~' ? 'termux' : currentCwd.split('/').pop();
-        addLine(`Directory changed to ${currentCwd}`, 'system');
+        addLine(`Directory changed to ${escapeHtml(currentCwd)}`, 'system');
       } else {
-        addLine(cleanResult, 'error');
+        addLine(escapeHtml(cleanResult), 'error');
       }
     }
 
@@ -150,7 +158,7 @@
     }
 
     function clearTerm() { terminal.innerHTML = ''; addLine("Terminal cleared.", 'system'); }
-    function openNativeTerminal() { if (window.TermuxBridge) window.TermuxBridge.openNativeTerminal(); }
+    function openNativeTerminal() { if (window.TermuxBridge) TermuxBridge.openNativeTerminal(); }
   </script>
 </body>
 </html>
