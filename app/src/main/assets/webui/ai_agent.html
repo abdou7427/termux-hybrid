@@ -220,6 +220,23 @@
             }
         }
         function handleSessionReset() { /* لا حاجة لأي إجراء - فقط تأكيد الاستلام */ }
+        // --- تشغيل وإيقاف الخادم ---
+        function toggleAgent(mode) {
+            const arg = mode === 'start' ? '--start-server' : '--stop-server';
+            if (window.TermuxBridge) {
+                TermuxBridge.runCommand('/data/data/com.termux/files/home/webui/run_agent.sh ' + arg, 'handleAgentToggle');
+            }
+        }
+        function handleAgentToggle(out) {
+            const dot = document.getElementById('agent-status');
+            if (out && out.includes('starting')) {
+                dot.classList.add('online');
+                showToast('تم تشغيل خادم الوكيل');
+            } else if (out && out.includes('stopped')) {
+                dot.classList.remove('online');
+                showToast('تم إيقاف خادم الوكيل');
+            }
+        }
         // ==========================================
         // إرسال / استقبال الرسائل
         // ==========================================
@@ -334,7 +351,8 @@
             const finalIdx = line.indexOf(finalMarker);
             if (finalIdx !== -1) {
                 const stream = ensureActiveStreamMessage();
-                const content = line.substring(finalIdx + finalMarker.length);
+             // const content = line.substring(finalIdx + finalMarker.length);
+                const content = line.substring(finalIdx + finalMarker.length).replace(/\\n/g, '\n').replace(/\\r/g, '\r');
                 messageStore[stream.id].original = content;
                 stream.gotFinal = true;
                 scrollToBottom(false);
@@ -533,7 +551,8 @@
             }
             speechSynthesis.cancel();
             const utter = new SpeechSynthesisUtterance(text);
-            utter.lang = data.showingTranslated ? 'en-US' : 'ar-SA';
+         // utter.lang = data.showingTranslated ? 'en-US' : 'ar-SA';
+            utter.lang = /[\u0600-\u06FF]/.test(text) ? 'ar-SA' : 'en-US';
             utter.onend = function () { btn.innerHTML = ICONS.play; currentAudioMsgId = null; };
             currentAudioMsgId = id;
             btn.innerHTML = ICONS.pause;
@@ -618,10 +637,13 @@
             navigator.clipboard.writeText(btn.closest('.code-block-wrapper').querySelector('code').innerText);
             btn.textContent = 'تم!'; setTimeout(() => btn.textContent = 'نسخ', 1500);
         }
+        
         function previewHtml(btn) {
-            const blob = new Blob([btn.closest('.code-block-wrapper').querySelector('code').innerText], { type: 'text/html' });
-            if (window.TermuxBridge) TermuxBridge.openBrowser(URL.createObjectURL(blob));
+            const code = btn.closest('.code-block-wrapper').querySelector('code').innerText;
+            const encoded = btoa(unescape(encodeURIComponent(code)));
+            if (window.TermuxBridge) TermuxBridge.openBrowser('data:text/html;charset=utf-8;base64,' + encoded);
         }
+
         function attachFile() { if (window.TermuxBridge) TermuxBridge.pickFile("onFileSelected"); }
         function onFileSelected(filePath) { currentFilePath = filePath; renderAttachmentChip(); }
         function renderAttachmentChip() {
@@ -650,12 +672,22 @@
             historyList.innerHTML = '';
             try {
                 const history = JSON.parse(result);
-                if (history.error) { historyList.innerHTML = '<div class="history-item">خطأ: ' + history.error + '</div>'; return; }
+                if (history.error) { historyList.textContent = 'خطأ: ' + history.error; return; }
                 if (history.length === 0) { historyList.innerHTML = '<div class="history-item">لا يوجد سجل</div>'; return; }
                 history.forEach((chat) => {
                     const item = document.createElement('div');
                     item.className = 'history-item';
-                    item.innerHTML = '<div class="title">💬 ' + chat.preview + '</div><div class="date">' + chat.start_time + '</div>';
+
+                    const titleDiv = document.createElement('div');
+                    titleDiv.className = 'title';
+                    titleDiv.textContent = '💬 ' + chat.preview;
+
+                    const dateDiv = document.createElement('div');
+                    dateDiv.className = 'date';
+                    dateDiv.textContent = chat.start_time;
+
+                    item.appendChild(titleDiv);
+                    item.appendChild(dateDiv);
                     item.onclick = () => loadChat(chat.id);
                     historyList.appendChild(item);
                 });
@@ -663,7 +695,10 @@
         }
         function loadChat(chatId) {
             toggleHistory();
-            clearChat();
+            document.getElementById('chat-box').innerHTML =
+                '<div class="empty-state" id="empty-state"><div class="icon">💬</div><h3>ابدأ محادثة جديدة</h3><p>اكتب رسالتك أو أرفق ملفاً، ووكيلك جاهز للمساعدة.</p></div>' +
+                '<div class="typing" id="typing-indicator"><span>الوكيل يفكر</span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>';
+            activeStream = null;
             if (window.TermuxBridge) TermuxBridge.getChatById(String(chatId), "handleLoadChat");
         }
         function handleLoadChat(result) {
