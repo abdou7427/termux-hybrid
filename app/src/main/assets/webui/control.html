@@ -59,7 +59,7 @@
     <button class="cmd-btn warn" onclick="send('pkg update && pkg upgrade -y')">🔄 Update Pkg</button>
     <button class="cmd-btn" onclick="send('pip list')">🐍 pip list</button>
     <button class="cmd-btn" onclick="send('termux-setup-storage')">📁 Storage</button>
-    <button class="cmd-btn" onclick="send('ifconfig 2>/dev/null || ip addr')">🌐 Network</button>
+    <button class="cmd-btn" onclick="send('ip route get 1.1.1.1 2>/dev/null | awk \'{for(i=1;i<=NF;i++) if($i==\"src\") print $(i+1)}\'')">🌐 Network</button>
     <button class="cmd-btn danger" onclick="send('exit')">❌ Exit</button>
   </div>
 
