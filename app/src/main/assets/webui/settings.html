@@ -145,15 +145,13 @@
         const defView = TermuxBridge.getPreference("default_view") || "ai";
         document.getElementById('defaultViewSelect').value = defView;
         
-        // جلب بيانات ملخص النظام
         TermuxBridge.runCommand("df -h /data | tail -1 | awk '{print $4}'", "updateStorage");
         TermuxBridge.runCommand("free -m | grep Mem | awk '{print $2}'", "updateMem");
-        TermuxBridge.runCommand("ifconfig wlan0 2>/dev/null | grep inet | awk '{print $2}' || ip -4 addr show wlan0 | grep inet | awk '{print $2}'", "updateIP");
-        
-        // التحقق من حالة الوكيل
-        TermuxBridge.runCommand("pgrep -f poket_agent.py", "checkAgentStatus");
+        TermuxBridge.runCommand("ip -4 addr show wlan0 2>/dev/null | grep inet | awk '{print $2}' | cut -d/ -f1 || echo 'N/A'", "updateIP");
+        TermuxBridge.runCommand("pgrep -f 'llama-server|web_bridge.py'", "checkAgentStatus");
       }
     };
+
 
     // دوال تحديث الملخص (تستدعى من Java)
     function updateStorage(val) { document.getElementById('stat-storage').innerText = val.trim(); }
