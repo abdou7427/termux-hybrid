@@ -220,11 +220,13 @@ public class WebViewBridge {
             intent.setAction(action);
         }
         if ("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS".equals(action) ||
-            "android.settings.APPLICATION_DETAILS_SETTINGS".equals(action)) {
+            "android.settings.APPLICATION_DETAILS_SETTINGS".equals(action) ||
+            "android.settings.action.MANAGE_OVERLAY_PERMISSION".equals(action)) {
             intent.setData(android.net.Uri.parse("package:" + mActivity.getPackageName()));
         }
         mActivity.startActivity(intent);
     }
+
 
     @JavascriptInterface
     public void openNativeTerminal() {
