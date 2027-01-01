@@ -1235,11 +1235,13 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         int installedVersion = prefs.getInt(KEY_ASSETS_VERSION, -1);
         int currentVersion = getAppVersionCode();
-        boolean forceUpdate = installedVersion != currentVersion;
+       // boolean forceUpdate = installedVersion != currentVersion;
+        // تحديث الملفات الموثوقة دائماً عند تشغيل التطبيق لضمان ظهور أي تحديث فور التثبيت
+        boolean forceUpdate = true;
 
         // الملفات الموثوقة يجب تحديثها إجبارياً مع كل إصدار جديد لضمان وصول إصلاحات الأمان
         String[] trustedFiles = {"ai_agent.html", "control.html", "settings.html", "db_reader.py", "run_agent.sh", "setup_engine.sh", "web_bridge.py", "router.py", "extractor.py", "translator.py"};
-
+        
         for (String file : trustedFiles) {
             copyAssetFile(file, destDir, forceUpdate);
         }
