@@ -131,6 +131,40 @@ if [ "$MODE" = "engine" ]; then
     build_engine
 elif [ "$MODE" = "model" ]; then
     download_model
+elif [ "$MODE" = "custom_url" ]; then
+    install_deps
+    mkdir -p ~/agent_project/models
+    FILENAME=$(basename "$MODEL_KEY" | cut -d'?' -f1)
+    [[ "$FILENAME" != *.gguf ]] && FILENAME="custom_model_$(date +%s).gguf"
+    echo "⬇️ جاري تحميل النموذج المخصص: $FILENAME"
+    wget -c --tries=5 --retry-connrefused --waitretry=5 -O "$HOME/agent_project/models/$FILENAME" "$MODEL_KEY" || report_failure "تحميل الرابط المخصص"
+    echo "✅ تم تحميل $FILENAME وتفعيله تلقائياً!"
+elif [ "$MODE" = "import_downloads" ]; then
+    mkdir -p ~/agent_project/models
+    [ ! -d "$HOME/storage/downloads" ] && termux-setup-storage || true
+    
+    SRC_DIR="/sdcard/Download"
+    [ ! -r "$SRC_DIR" ] && SRC_DIR="$HOME/storage/downloads"
+
+    if [ ! -r "$SRC_DIR" ]; then
+        echo "❌ تعذر الوصول لمجلد التنزيلات. امنح التطبيق صلاحية (الملفات والوسائط) من إعدادات أندرويد."
+        exit 1
+    fi
+
+    FOUND=$(find "$SRC_DIR" -maxdepth 2 -type f -name "*.gguf" 2>/dev/null)
+    if [ -z "$FOUND" ]; then
+        echo "⚠️ لم يتم العثور على أي ملف بصيغة .gguf داخل مجلد Download."
+        exit 1
+    fi
+
+    echo "📂 جاري نقل النماذج المكتشفة إلى مجلد الوكيل..."
+    while IFS= read -r file; do
+        FNAME=$(basename "$file")
+        echo "➡️ نقل: $FNAME ..."
+        mv "$file" "$HOME/agent_project/models/$FNAME" || cp "$file" "$HOME/agent_project/models/$FNAME"
+    done <<< "$FOUND"
+    echo "✅ تم استيراد وتفعيل النموذج بنجاح!"
 else
-    echo "الاستخدام: setup_engine.sh [engine|model <key>]"
+    echo "الاستخدام: setup_engine.sh [engine|model <key>|custom_url <url>|import_downloads]"
 fi
+
