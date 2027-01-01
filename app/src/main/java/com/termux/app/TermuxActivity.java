@@ -1238,7 +1238,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         boolean forceUpdate = installedVersion != currentVersion;
 
         // الملفات الموثوقة يجب تحديثها إجبارياً مع كل إصدار جديد لضمان وصول إصلاحات الأمان
-        String[] trustedFiles = {"ai_agent.html", "control.html", "settings.html", "db_reader.py", "run_agent.sh", "setup_engine.sh"};
+        String[] trustedFiles = {"ai_agent.html", "control.html", "settings.html", "db_reader.py", "run_agent.sh", "setup_engine.sh", "web_bridge.py", "router.py", "extractor.py", "translator.py"};
+
         for (String file : trustedFiles) {
             copyAssetFile(file, destDir, forceUpdate);
         }
