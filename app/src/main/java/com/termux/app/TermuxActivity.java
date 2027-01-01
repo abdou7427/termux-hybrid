@@ -1383,7 +1383,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     private void showSettingsPopup() {
         android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
         WebView settingsWebView = new WebView(this);
-        configureWebViewSecurity(settingsWebView, true); // محلي وموثوق مثل ai_agent/control
+        configureWebViewSecurity(settingsWebView, true, true); // محلي وموثوق مثل ai_agent/control
         mGlobalBridge.setActiveWebView(settingsWebView);
         settingsWebView.loadUrl("file://" + WEBUI_DIR + "/settings.html");
 
