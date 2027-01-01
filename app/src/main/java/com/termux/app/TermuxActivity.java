@@ -220,14 +220,17 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     // isTrusted = true  → واجهات محلية ثابتة فقط (ai_agent.html, control.html, settings.html)
     // isTrusted = false → واجهات تلمس محتوى خارجي (custom.html, browser popup) - بلا جسر أبداً
-    private void configureWebViewSecurity(WebView wv, boolean isTrusted) {
+    private void configureWebViewSecurity(WebView wv, boolean isTrusted, boolean allowLocalFile) {
         WebSettings ws = wv.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
+        // وصول الملفات المحلية يُسمح للواجهات الموثوقة و custom.html فقط
+        ws.setAllowFileAccess(allowLocalFile);
+        ws.setAllowContentAccess(allowLocalFile);
 
         // وصول الملفات المحلية يُسمح فقط للواجهات الموثوقة التي تحمّل file://
-        ws.setAllowFileAccess(isTrusted);
-        ws.setAllowContentAccess(isTrusted);
+       // ws.setAllowFileAccess(isTrusted);
+      //  ws.setAllowContentAccess(isTrusted);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
             ws.setAllowFileAccessFromFileURLs(false);
             ws.setAllowUniversalAccessFromFileURLs(false);
@@ -371,12 +374,13 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         mGlobalBridge = new WebViewBridge(this);
 
         // === الواجهات الموثوقة (محلية ثابتة فقط) ===
-        configureWebViewSecurity(mAiWebView, true);
-        configureWebViewSecurity(mControlWebView, true);
+        configureWebViewSecurity(mAiWebView, true, true);
+        configureWebViewSecurity(mControlWebView, true, true);
 
         // === الواجهات المعزولة (تصفح/أتمتة خارجية - بلا جسر) ===
-        configureWebViewSecurity(mCustomWebView, false);
-        configureWebViewSecurity(mBrowserWebView, false);
+        configureWebViewSecurity(mCustomWebView, false, true);
+        configureWebViewSecurity(mBrowserWebView, false, false);
+
 
         // تعيين واجهة AI كواجهة نشطة افتراضية عند بدء التطبيق
         mGlobalBridge.setActiveWebView(mAiWebView);
@@ -1234,7 +1238,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         boolean forceUpdate = installedVersion != currentVersion;
 
         // الملفات الموثوقة يجب تحديثها إجبارياً مع كل إصدار جديد لضمان وصول إصلاحات الأمان
-        String[] trustedFiles = {"ai_agent.html", "control.html", "settings.html", "db_reader.py", "run_agent.sh"};
+        String[] trustedFiles = {"ai_agent.html", "control.html", "settings.html", "db_reader.py", "run_agent.sh", "setup_engine.sh"};
         for (String file : trustedFiles) {
             copyAssetFile(file, destDir, forceUpdate);
         }
