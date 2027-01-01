@@ -1233,15 +1233,12 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (!destDir.exists()) destDir.mkdirs();
 
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        int installedVersion = prefs.getInt(KEY_ASSETS_VERSION, -1);
-        int currentVersion = getAppVersionCode();
-       // boolean forceUpdate = installedVersion != currentVersion;
-        // تحديث الملفات الموثوقة دائماً عند تشغيل التطبيق لضمان ظهور أي تحديث فور التثبيت
-        boolean forceUpdate = true;
+        long installedUpdateTime = prefs.getLong("KEY_APK_UPDATE_TIME", -1L);
+        long currentUpdateTime = getApkLastUpdateTime();
+        boolean forceUpdate = (installedUpdateTime != currentUpdateTime);
 
-        // الملفات الموثوقة يجب تحديثها إجبارياً مع كل إصدار جديد لضمان وصول إصلاحات الأمان
         String[] trustedFiles = {"ai_agent.html", "control.html", "settings.html", "db_reader.py", "run_agent.sh", "setup_engine.sh", "web_bridge.py", "router.py", "extractor.py", "translator.py"};
-        
+
         for (String file : trustedFiles) {
             copyAssetFile(file, destDir, forceUpdate);
         }
@@ -1250,10 +1247,19 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         copyAssetFile("custom.html", destDir, false);
 
         if (forceUpdate) {
-            prefs.edit().putInt(KEY_ASSETS_VERSION, currentVersion).apply();
+            prefs.edit().putLong("KEY_APK_UPDATE_TIME", currentUpdateTime).apply();
         }
         runOnUiThread(this::loadAllWebViews);
     }
+
+    private long getApkLastUpdateTime() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
+        } catch (Exception e) {
+            return System.currentTimeMillis();
+        }
+    }
+
 
     // جلب رقم الإصدار عبر PackageManager وقت التشغيل - يعمل بغض النظر عن applicationId/namespace
     // المُعرَّف بـ build.gradle، ويتجنب مشكلة "cannot find symbol: BuildConfig" نهائياً
