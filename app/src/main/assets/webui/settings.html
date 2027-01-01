@@ -71,9 +71,10 @@
         </div>
         <button class="btn" style="background: #238636; color: #fff;" onclick="runSetupAction('engine')">Build Engine</button>
       </div>
+
       <div class="row" style="flex-direction: column; align-items: stretch; gap: 10px;">
         <div>
-          <div class="row-title">2. Download AI Model (.gguf)</div>
+          <div class="row-title">2. Download Preset Model (.gguf)</div>
           <div class="row-desc">Choose a model to download with auto-resume</div>
         </div>
         <div style="display: flex; gap: 8px;">
@@ -85,6 +86,25 @@
           </select>
           <button class="btn" style="background: #1f6feb; color: #fff;" onclick="downloadSelectedModel()">Download</button>
         </div>
+      </div>
+
+      <div class="row" style="flex-direction: column; align-items: stretch; gap: 8px;">
+        <div>
+          <div class="row-title">3. Custom GGUF URL</div>
+          <div class="row-desc">Download any external Hugging Face .gguf link</div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="customModelUrl" placeholder="Paste direct .gguf link here..." style="flex: 1;" />
+          <button class="btn" style="background: #8957e5; color: #fff;" onclick="downloadCustomModel()">Fetch URL</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <div class="row-title">4. Import from Phone Downloads</div>
+          <div class="row-desc">Moves .gguf files from /sdcard/Download to models</div>
+        </div>
+        <button class="btn" style="background: #2ea043; color: #fff;" onclick="runSetupAction('import_downloads')">Import</button>
       </div>
     </div>
   </div>
@@ -175,6 +195,12 @@
       const modelKey = document.getElementById('modelSelect').value;
       runSetupAction("model " + modelKey);
     }
+      
+    function downloadCustomModel() {
+      const url = document.getElementById('customModelUrl').value.trim();
+      if (!url) { showToast("⚠️ Please paste a .gguf URL first!"); return; }
+      runSetupAction("custom_url '" + url + "'");
+    }  
 
     function openSettings(type) {
       if (!window.TermuxBridge) return;
