@@ -48,6 +48,15 @@ install_deps() {
         fi
     done
     pip install --upgrade requests 2>/dev/null || true
+    
+    mkdir -p ~/agent_project/core ~/agent_project/systems ~/agent_project/models ~/agent_project/cache
+    touch ~/agent_project/core/__init__.py ~/agent_project/systems/__init__.py
+    [ -f ~/webui/web_bridge.py ] && cp ~/webui/web_bridge.py ~/agent_project/ && chmod +x ~/agent_project/web_bridge.py
+    [ -f ~/webui/router.py ] && cp ~/webui/router.py ~/agent_project/systems/
+    [ -f ~/webui/extractor.py ] && cp ~/webui/extractor.py ~/agent_project/systems/
+    [ -f ~/webui/translator.py ] && cp ~/webui/translator.py ~/agent_project/core/
+    python3 ~/agent_project/web_bridge.py --new-session 2>/dev/null || true
+
 }
 
 build_engine() {
