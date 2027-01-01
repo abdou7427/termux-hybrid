@@ -1,89 +1,136 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>⚙️ Settings</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Settings - Pocket Agent</title>
   <style>
     :root {
-      --bg-color: #0d1117; --card-bg: #161b22; --text-primary: #e6edf3;
-      --text-secondary: #8b949e; --accent: #58a6ff; --border: #30363d;
-      --success: #238636; --danger: #da3633; --warning: #d29922;
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #c9d1d9;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --orange: #d29922;
     }
-    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background-color: var(--bg-color); color: var(--text-primary); padding: 15px; overflow-y: auto; }
-    
-    .section-title { color: var(--text-secondary); font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin: 20px 0 10px 5px; }
-    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 15px; }
-    .card-item { padding: 12px 15px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
-    .card-item:last-child { border-bottom: none; }
-    .item-info { display: flex; align-items: center; gap: 12px; flex: 1; }
-    .item-icon { font-size: 20px; width: 30px; text-align: center; }
-    .item-text h3 { font-size: 14px; color: var(--text-primary); margin-bottom: 2px; }
-    .item-text p { font-size: 11px; color: var(--text-secondary); }
-    .item-action { flex-shrink: 0; }
-    
-    /* Buttons */
-    .action-btn { background: var(--success); color: white; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: bold; }
-    .action-btn:hover { opacity: 0.9; }
-    .action-btn.secondary { background: #21262d; border: 1px solid var(--border); color: var(--text-primary); }
-    .action-btn.warning { background: var(--warning); color: black; }
-    
-    /* Select Dropdown */
-    select { background: #21262d; color: var(--text-primary); border: 1px solid var(--border); padding: 6px 10px; border-radius: 6px; font-size: 12px; outline: none; cursor: pointer; }
-
-    /* Summary Stats Grid */
-    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; }
-    .stat-box { background: #0d1117; border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
-    .stat-box .stat-value { font-size: 16px; font-weight: bold; color: var(--accent); margin-bottom: 4px; }
-    .stat-box .stat-label { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; }
-
-    /* Toast Notification */
-    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text-primary); color: var(--bg-color); padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: bold; display: none; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
-    .toast.show { display: block; animation: fadeInOut 2s ease; }
-    @keyframes fadeInOut { 0% { opacity: 0; transform: translateX(-50%) translateY(10px); } 20% { opacity: 1; transform: translateX(-50%) translateY(0); } 80% { opacity: 1; } 100% { opacity: 0; } }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 40px; }
+    .header { font-size: 20px; font-weight: bold; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+    .section { margin-bottom: 22px; }
+    .section-title { font-size: 12px; font-weight: bold; color: var(--accent); letter-spacing: 1px; margin-bottom: 8px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+    .stat-val { font-size: 16px; font-weight: bold; color: var(--accent); margin-bottom: 4px; }
+    .stat-lbl { font-size: 10px; color: var(--muted); letter-spacing: 0.5px; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-bottom: 1px solid var(--border); gap: 12px; }
+    .row:last-child { border-bottom: none; }
+    .row-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .row-desc { font-size: 12px; color: var(--muted); }
+    .btn { background: var(--orange); color: #000; border: none; padding: 8px 14px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .btn:active { opacity: 0.8; }
+    select { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; font-size: 12px; outline: none; }
+    #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #238636; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 999; }
+    #toast.show { opacity: 1; }
   </style>
 </head>
 <body>
+  <div class="header">⚙️ Settings</div>
 
-  <!-- 📊 ملخص النظام -->
-  <div class="section-title">📊 System Summary</div>
-  <div class="card">
+  <div class="section">
+    <div class="section-title">📊 SYSTEM SUMMARY</div>
     <div class="stats-grid">
-      <div class="stat-box"><div class="stat-value" id="stat-agent">🔴 OFF</div><div class="stat-label">Agent Status</div></div>
-      <div class="stat-box"><div class="stat-value" id="stat-storage">-- GB</div><div class="stat-label">Free Storage</div></div>
-      <div class="stat-box"><div class="stat-value" id="stat-mem">-- MB</div><div class="stat-label">Memory (RAM)</div></div>
-      <div class="stat-box"><div class="stat-value" id="stat-ip">--</div><div class="stat-label">Local IP</div></div>
+      <div class="stat-box">
+        <div class="stat-val" id="stat-agent" style="color: #f85149;">🔴 OFF</div>
+        <div class="stat-lbl">AGENT STATUS</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="stat-storage">-- GB</div>
+        <div class="stat-lbl">FREE STORAGE</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="stat-mem">-- MB</div>
+        <div class="stat-lbl">MEMORY (RAM)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="stat-ip">Wi-Fi / Local</div>
+        <div class="stat-lbl">NETWORK</div>
+      </div>
     </div>
   </div>
 
-  <!-- 🤖 صلاحيات الأتمتة (الوكيل) -->
-  <div class="section-title">🤖 Automation Permissions</div>
-  <div class="card">
-    <div class="card-item">
-      <div class="item-info"><div class="item-icon">♿</div><div class="item-text"><h3>Accessibility</h3><p>Required for UI automation & screen reading</p></div></div>
-      <div class="item-action"><button class="action-btn warning" onclick="openSettings('accessibility')">Open</button></div>
-    </div>
-    <div class="card-item">
-      <div class="item-info"><div class="item-icon">🔔</div><div class="item-text"><h3>Notification Access</h3><p>Required to read and reply to notifications</p></div></div>
-      <div class="item-action"><button class="action-btn warning" onclick="openSettings('notifications_listener')">Open</button></div>
-    </div>
-    <div class="card-item">
-      <div class="item-info"><div class="item-icon">🖼️</div><div class="item-text"><h3>Draw Over Apps</h3><p>Required to show floating agent controls</p></div></div>
-      <div class="item-action"><button class="action-btn warning" onclick="openSettings('overlay')">Open</button></div>
-    </div>
-    <div class="card-item">
-      <div class="item-info"><div class="item-icon">🔋</div><div class="item-text"><h3>Battery Optimization</h3><p>Prevent Android from killing the agent</p></div></div>
-      <div class="item-action"><button class="action-btn secondary" onclick="openSettings('battery')">Ignore</button></div>
+  <div class="section">
+    <div class="section-title">🚀 ENGINE & MODELS MANAGER</div>
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="row-title">1. Build AI Engine (smolmaxxing)</div>
+          <div class="row-desc">Installs packages & compiles llama-server safely</div>
+        </div>
+        <button class="btn" style="background: #238636; color: #fff;" onclick="runSetupAction('engine')">Build Engine</button>
+      </div>
+      <div class="row" style="flex-direction: column; align-items: stretch; gap: 10px;">
+        <div>
+          <div class="row-title">2. Download AI Model (.gguf)</div>
+          <div class="row-desc">Choose a model to download with auto-resume</div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <select id="modelSelect" style="flex: 1;">
+            <option value="qwen35b">Qwen3.6-35B-A3B (12.3 GB - Max Intelligence)</option>
+            <option value="qwen3b">Qwen2.5-3B-Instruct (2.0 GB - Fast & Light)</option>
+            <option value="qwen7b">Qwen2.5-7B-Instruct (4.7 GB - Balanced)</option>
+            <option value="smol17b">SmolLM2-1.7B-Instruct (1.1 GB - Ultra Fast)</option>
+          </select>
+          <button class="btn" style="background: #1f6feb; color: #fff;" onclick="downloadSelectedModel()">Download</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- 🌐 اللغة والسلوك -->
-  <div class="section-title">🌐 Language & Behavior</div>
-  <div class="card">
-    <div class="card-item">
-      <div class="item-info"><div class="item-icon">🏠</div><div class="item-text"><h3>Default View</h3><p>Choose which screen opens on app launch</p></div></div>
-      <div class="item-action">
+  <div class="section">
+    <div class="section-title">🤖 AUTOMATION PERMISSIONS</div>
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="row-title">Accessibility</div>
+          <div class="row-desc">Required for UI automation & screen reading</div>
+        </div>
+        <button class="btn" onclick="openSettings('accessibility')">Open</button>
+      </div>
+      <div class="row">
+        <div>
+          <div class="row-title">Notification Access</div>
+          <div class="row-desc">Required to read and reply to notifications</div>
+        </div>
+        <button class="btn" onclick="openSettings('notifications_listener')">Open</button>
+      </div>
+      <div class="row">
+        <div>
+          <div class="row-title">Draw Over Apps</div>
+          <div class="row-desc">Required to show floating agent controls</div>
+        </div>
+        <button class="btn" onclick="openSettings('overlay')">Open</button>
+      </div>
+      <div class="row">
+        <div>
+          <div class="row-title">Battery Optimization</div>
+          <div class="row-desc">Prevent Android from killing the agent</div>
+        </div>
+        <button class="btn" style="background: #30363d; color: #fff;" onclick="openSettings('battery')">Ignore</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">🌐 LANGUAGE & BEHAVIOR</div>
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="row-title">Default View</div>
+          <div class="row-desc">Choose which screen opens on app launch</div>
+        </div>
         <select id="defaultViewSelect" onchange="saveSetting('default_view', this.value)">
           <option value="ai">🤖 AI Agent</option>
           <option value="control">🎛️ Control</option>
@@ -91,78 +138,91 @@
         </select>
       </div>
     </div>
-    <div class="card-item">
-      <div class="item-info"><div class="item-icon">🗣️</div><div class="item-text"><h3>Language</h3><p>Change app interface language (Coming soon)</p></div></div>
-      <div class="item-action">
-        <select id="langSelect" onchange="saveSetting('app_lang', this.value)" disabled>
-          <option value="en">English</option>
-          <option value="ar">العربية</option>
-        </select>
+  </div>
+
+  <div class="section">
+    <div class="section-title">🔄 UPDATES</div>
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="row-title">Update Termux Packages</div>
+          <div class="row-desc">Non-interactive safe package upgrade</div>
+        </div>
+        <button class="btn" style="background: #1f6feb; color: #fff;" onclick="exec('DEBIAN_FRONTEND=noninteractive pkg update -y && pkg upgrade -y -o Dpkg::Options::=&quot;--force-confold&quot;')">Update</button>
       </div>
     </div>
   </div>
 
-  <!-- 🔄 التحديثات -->
-  <div class="section-title">🔄 Updates</div>
-  <div class="card">
-    <div class="card-item">
-      <div class="item-info"><div class="item-icon">📦</div><div class="item-text"><h3>Update Termux Packages</h3><p>pkg update && pkg upgrade -y</p></div></div>
-      <div class="item-action"><button class="action-btn secondary" onclick="exec('pkg update && pkg upgrade -y')">Update</button></div>
-    </div>
-    <div class="card-item">
-      <div class="item-info"><div class="item-icon">🤖</div><div class="item-text"><h3>Update Pocket Agent</h3><p>Update the agent script to the latest version</p></div></div>
-      <div class="item-action"><button class="action-btn secondary" onclick="exec('cd ~/agent_project && git pull')">Update</button></div>
-    </div>
-  </div>
-
-  <div id="toast" class="toast"></div>
+  <div id="toast"></div>
 
   <script>
-    // تنفيذ أمر Termux
-    function exec(cmd) { if (window.TermuxBridge) { TermuxBridge.runCommand(cmd, "settingsCallback"); showToast("⏳ Executing command..."); } }
+    function exec(cmd) {
+      if (window.TermuxBridge) {
+        TermuxBridge.runCommand(cmd, "settingsCallback");
+        showToast("⏳ Executing command...");
+      }
+    }
 
-    // فتح إعدادات النظام المتقدمة
+    function runSetupAction(mode) {
+      if (!window.TermuxBridge) return;
+      const cmd = `chmod +x ~/webui/setup_engine.sh && bash ~/webui/setup_engine.sh ${mode}`;
+      if (window.parent && window.parent.switchTab) window.parent.switchTab('control');
+      TermuxBridge.runCommand(cmd, "settingsCallback");
+      showToast("🚀 Started in Control Panel...");
+    }
+
+    function downloadSelectedModel() {
+      const modelKey = document.getElementById('modelSelect').value;
+      runSetupAction("model " + modelKey);
+    }
+
     function openSettings(type) {
       if (!window.TermuxBridge) return;
       let action = "";
       switch (type) {
         case 'accessibility': action = "android.settings.ACCESSIBILITY_SETTINGS"; break;
         case 'notifications_listener': action = "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"; break;
-        case 'overlay': action = "android.settings.action.MANAGE_OVERLAY_PERMISSION"; break; 
+        case 'overlay': action = "android.settings.action.MANAGE_OVERLAY_PERMISSION"; break;
         case 'battery': action = "android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"; break;
       }
       if (action) TermuxBridge.openSystemSettings(action);
     }
 
-    function settingsCallback(result) { showToast("✅ Command executed!"); }
+    function settingsCallback(result) { showToast("✅ Done!"); }
 
-    // حفظ الإعدادات
-    function saveSetting(key, value) { if (window.TermuxBridge) { TermuxBridge.savePreference(key, value); showToast("✅ Setting saved!"); } }
+    function saveSetting(key, value) {
+      if (window.TermuxBridge) {
+        TermuxBridge.savePreference(key, value);
+        showToast("✅ Setting saved!");
+      }
+    }
 
-    // تحميل الإعدادات والملخص عند فتح الصفحة
     window.onload = () => {
       if (window.TermuxBridge) {
         const defView = TermuxBridge.getPreference("default_view") || "ai";
         document.getElementById('defaultViewSelect').value = defView;
-        
+
         TermuxBridge.runCommand("df -h /data | tail -1 | awk '{print $4}'", "updateStorage");
         TermuxBridge.runCommand("free -m | grep Mem | awk '{print $2}'", "updateMem");
-        TermuxBridge.runCommand("ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i==\"src\") print $(i+1)}' || echo 'N/A'", "updateIP");
-        TermuxBridge.runCommand("pgrep -f 'llama-server|web_bridge.py'", "checkAgentStatus");
+        TermuxBridge.runCommand("pgrep -f 'llama-server'", "checkAgentStatus");
       }
     };
 
-
-    // دوال تحديث الملخص (تستدعى من Java)
     function updateStorage(val) { document.getElementById('stat-storage').innerText = val.trim(); }
     function updateMem(val) { document.getElementById('stat-mem').innerText = val.trim() + " MB"; }
-    function updateIP(val) { document.getElementById('stat-ip').innerText = val.trim(); }
-    function checkAgentStatus(result) { 
-      if(result.trim() !== "") { document.getElementById('stat-agent').innerText = "🟢 ON"; document.getElementById('stat-agent').style.color = "#3fb950"; } 
+    function checkAgentStatus(result) {
+      if (result.trim() !== "") {
+        document.getElementById('stat-agent').innerText = "🟢 ON";
+        document.getElementById('stat-agent').style.color = "#3fb950";
+      }
     }
 
-    // إشعار منبثق
-    function showToast(message) { const toast = document.getElementById('toast'); toast.textContent = message; toast.classList.add('show'); setTimeout(() => { toast.classList.remove('show'); }, 2000); }
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); }, 2500);
+    }
   </script>
 </body>
 </html>
